@@ -1,0 +1,86 @@
+# Visual Studio / .NET
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.slnx.user
+[Bb]in/
+[Oo]bj/
+TestResults/
+publish/
+*.pubxml.user
+*.psess
+*.vsp
+*.vspx
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+*.jfm
+*.dbmdl
+*.dbproj.schemaview
+*.publish.xml
+*.trx
+TestResults.xml
+*.coverage
+*.coveragexml
+*.dump
+*.dmp
+
+# Herramientas locales de .NET
+.dotnet/
+*.dll.config
+
+# ReSharper / Rider
+_ReSharper*/
+*.DotSettings.user
+.idea/
+
+# Node.js / Tailwind / npm
+node_modules/
+dist/
+build/
+coverage/
+.nyc_output/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+.envrc
+.npmrc.local
+
+# Tailwind CSS generado
+**/wwwroot/css/site.css
+**/wwwroot/css/files/
+
+# Variables de entorno (no subir credenciales ni secretos)
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.local.json
+appsettings.Production.json
+secrets.json
+**/Properties/serviceDependencies*.json.user
+
+# Archivos locales de IDE
+.idea/
+.vscode/
+*.swp
+
+# Sistema operativo
+Thumbs.db
+.DS_Store
+
+# Logs y archivos temporales
+*.log
+*.tmp
+*.cache
+*.bak
+*.orig

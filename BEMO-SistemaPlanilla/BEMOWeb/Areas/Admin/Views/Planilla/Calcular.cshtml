@@ -1,0 +1,268 @@
+@using System.Globalization
+@model BEMOWeb.Models.CalcularPlanillaModel
+
+@{
+    ViewData["Title"] = Model.Planilla is null ? "Nueva planilla" : "Calcular planilla";
+    var mensaje = TempData["Mensaje"] as string;
+    var error = TempData["Error"] as string;
+    string Fecha(DateOnly fecha) => fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    var esUltimaPlanillaDiciembre = Model.Planilla is not null
+        && Model.Planilla.PeriodoInicio.Year == Model.Planilla.PeriodoFin.Year
+        && Model.Planilla.PeriodoInicio.Month == 12
+        && Model.Planilla.PeriodoFin.Month == 12
+        && Model.Planilla.PeriodoInicio.Day == 16
+        && Model.Planilla.PeriodoFin.Day == DateTime.DaysInMonth(Model.Planilla.PeriodoFin.Year, 12);
+    var inicio = Model.TotalRegistros == 0 ? 0 : ((Model.PaginaActual - 1) * Model.TamanoPagina) + 1;
+    var fin = Math.Min(Model.PaginaActual * Model.TamanoPagina, Model.TotalRegistros);
+    string UrlPagina(int pagina) => Url.Action("Calcular", new { id = Model.Planilla?.IdPlanilla, pagina, busqueda = Model.Busqueda }) ?? "#";
+}
+
+<div class="space-y-5">
+    <div>
+        <p class="bemo-breadcrumb">Administracion <span class="mx-2">›</span> Planilla</p>
+        <h1 class="bemo-title mt-3">@(Model.Planilla is null ? "Nueva planilla" : "Calcular planilla")</h1>
+        <p class="bemo-subtitle mt-2">@(Model.Planilla is null ? "Crea un periodo quincenal y carga sus empleados elegibles." : $"Planilla #{Model.Planilla.NumeroPlanilla}: captura la asistencia y calcula los importes.")</p>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(mensaje) || !string.IsNullOrWhiteSpace(error))
+    {
+        <div class="bemo-notifications" aria-live="polite" aria-atomic="true">
+            @if (!string.IsNullOrWhiteSpace(mensaje))
+            {
+                <div class="bemo-notification bemo-notification-success" data-notification data-notification-seconds="5" role="status">
+                    <div class="bemo-notification-body">
+                        <svg class="bemo-icon shrink-0" viewBox="0 0 24 24"><use href="#icon-check"></use></svg>
+                        <div class="min-w-0 flex-1">
+                            <p>@mensaje</p>
+                            <span class="bemo-notification-countdown" data-notification-countdown></span>
+                        </div>
+                        <button type="button" class="bemo-notification-close" data-notification-close aria-label="Cerrar notificación">&times;</button>
+                    </div>
+                    <div class="bemo-notification-progress" data-notification-progress></div>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(error))
+            {
+                <div class="bemo-notification bemo-notification-error" data-notification data-notification-seconds="7" role="alert">
+                    <div class="bemo-notification-body">
+                        <svg class="bemo-icon shrink-0" viewBox="0 0 24 24"><use href="#icon-ban"></use></svg>
+                        <div class="min-w-0 flex-1">
+                            <p>@error</p>
+                            <span class="bemo-notification-countdown" data-notification-countdown></span>
+                        </div>
+                        <button type="button" class="bemo-notification-close" data-notification-close aria-label="Cerrar notificación">&times;</button>
+                    </div>
+                    <div class="bemo-notification-progress" data-notification-progress></div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.Planilla is null)
+    {
+        <form asp-action="Crear" method="post" class="bemo-card space-y-6 p-5 md:p-8">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="bemo-alert bemo-alert-error"></div>
+            <div class="grid gap-5 md:grid-cols-3">
+                <div>
+                    <label class="bemo-label bemo-required" asp-for="PeriodoInicio">Inicio del periodo</label>
+                    <input asp-for="PeriodoInicio" type="date" class="bemo-input" data-planilla-period-start />
+                    <span asp-validation-for="PeriodoInicio" class="bemo-validation-message"></span>
+                </div>
+                <div>
+                    <label class="bemo-label bemo-required" asp-for="PeriodoFin">Fin del periodo</label>
+                    <input asp-for="PeriodoFin" type="date" class="bemo-input" data-planilla-period-end readonly />
+                    <span asp-validation-for="PeriodoFin" class="bemo-validation-message"></span>
+                </div>
+                <div>
+                    <label class="bemo-label bemo-required" asp-for="FechaPago">Fecha de pago</label>
+                    <input asp-for="FechaPago" type="date" class="bemo-input" />
+                    <span asp-validation-for="FechaPago" class="bemo-validation-message"></span>
+                </div>
+            </div>
+            <div class="bemo-info">
+                <svg class="bemo-icon shrink-0" viewBox="0 0 24 24"><use href="#icon-info"></use></svg>
+                Solo se permiten quincenas del 1 al 15 o del 16 al ultimo dia del mes. La fecha de pago debe ser igual o posterior al periodo.
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <button type="submit" class="bemo-button bemo-button-primary"><svg class="bemo-icon" viewBox="0 0 24 24"><use href="#icon-calculator"></use></svg>Crear borrador</button>
+                <a asp-action="Index" class="bemo-button bemo-button-secondary">Cancelar</a>
+            </div>
+        </form>
+    }
+    else
+    {
+        <section class="grid gap-4 md:grid-cols-4">
+            <div class="bemo-stat"><div><p class="bemo-stat-label">Periodo</p><p class="text-lg font-extrabold">@Fecha(Model.Planilla.PeriodoInicio) - @Fecha(Model.Planilla.PeriodoFin)</p></div></div>
+            <div class="bemo-stat"><div><p class="bemo-stat-label">Fecha de pago</p><p class="bemo-stat-value">@Fecha(Model.Planilla.FechaPago)</p></div></div>
+            <div class="bemo-stat"><div><p class="bemo-stat-label">Empleados</p><p class="bemo-stat-value">@Model.TotalRegistros</p></div></div>
+            <div class="bemo-stat"><div><p class="bemo-stat-label">Estado</p><p class="bemo-stat-value">@Model.Planilla.Estado</p></div></div>
+        </section>
+
+        <form asp-action="Calcular" method="get" class="bemo-card flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between" data-server-search>
+            <input type="hidden" name="id" value="@Model.Planilla.IdPlanilla" />
+            <div class="w-full sm:max-w-xl">
+                <label class="bemo-label" for="busqueda-empleado">Buscar empleado</label>
+                <input class="bemo-input" id="busqueda-empleado" name="busqueda" value="@Model.Busqueda" placeholder="Nombre o apellido..." autocomplete="off" data-planilla-search />
+                <p class="mt-1 text-xs text-[#684026]">La búsqueda se aplica automáticamente. Guarda la asistencia antes de buscar.</p>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+            {
+                <a asp-action="Calcular" asp-route-id="@Model.Planilla.IdPlanilla" class="bemo-button bemo-button-secondary">Limpiar búsqueda</a>
+            }
+        </form>
+
+        <section class="bemo-card space-y-5 p-5 md:p-8">
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
+                    <h2 class="text-xl font-extrabold">Captura de asistencia</h2>
+            <p class="mt-1 text-sm text-[#684026]">Los valores se guardan en el borrador y pueden corregirse antes del calculo. Los días trabajados y no trabajados se completan automáticamente hasta sumar 15.</p>
+                </div>
+                <span class="bemo-status bemo-status-yellow">BORRADOR</span>
+            </div>
+
+            <form asp-action="CapturarAsistencia" method="post" class="space-y-5">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="IdPlanilla" value="@Model.Planilla.IdPlanilla" />
+                <input type="hidden" name="Busqueda" value="@Model.Busqueda" />
+            <div class="bemo-table-wrap">
+                <table class="bemo-table min-w-[900px]">
+                    <thead>
+                        <tr><th>Empleado</th><th>Departamento</th><th>Dias trabajados</th><th>Dias no trabajados</th><th>Horas extra</th><th>Bonificaciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Asistencias.Count == 0)
+                        {
+                            <tr><td colspan="6" class="py-8 text-center text-[#684026]">@(string.IsNullOrWhiteSpace(Model.Busqueda) ? "La planilla no tiene empleados elegibles." : "No se encontraron empleados con esa búsqueda.")</td></tr>
+                        }
+                        else
+                        {
+                            @for (var i = 0; i < Model.Asistencias.Count; i++)
+                            {
+                                var asistencia = Model.Asistencias[i];
+                                var bonificaciones = asistencia.Bonificaciones.ToString("0.00", CultureInfo.InvariantCulture);
+                                <tr data-attendance-row>
+                                    <td class="font-semibold">
+                                        @asistencia.NombreEmpleado
+                                        <input type="hidden" name="Asistencias[@i].IdDetallePlanilla" value="@asistencia.IdDetallePlanilla" />
+                                    </td>
+                                    <td>@asistencia.NombreDepartamento</td>
+                                    <td>
+                                        <input class="bemo-input min-w-24" type="number" min="0" max="15" step="1" name="Asistencias[@i].DiasTrabajados" value="@asistencia.DiasTrabajados" data-attendance-days="worked" required />
+                                    </td>
+                                    <td>
+                                        <input class="bemo-input min-w-24" type="number" min="0" max="15" step="1" name="Asistencias[@i].DiasNoTrabajados" value="@asistencia.DiasNoTrabajados" data-attendance-days="not-worked" required />
+                                    </td>
+                                    <td><input class="bemo-input min-w-24" type="number" min="0" name="Asistencias[@i].HorasExtras" value="@asistencia.HorasExtras" required /></td>
+                                    <td><input class="bemo-input min-w-32" type="number" min="0" step="0.01" name="Asistencias[@i].Bonificaciones" value="@bonificaciones" required /></td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <p class="text-sm text-[#684026]">Mostrando @inicio - @fin de @Model.TotalRegistros empleados. Guarda la asistencia antes de cambiar de pagina.</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if (Model.PaginaActual > 1)
+                    {
+                        <a class="bemo-button bemo-button-secondary" href="@UrlPagina(Model.PaginaActual - 1)">Anterior</a>
+                    }
+                    @if (Model.TotalPaginas <= 7)
+                    {
+                        @for (var pagina = 1; pagina <= Model.TotalPaginas; pagina++)
+                        {
+                            var clasePagina = pagina == Model.PaginaActual ? "bemo-button bemo-button-primary" : "bemo-button bemo-button-secondary";
+                            <a class="@clasePagina" href="@UrlPagina(pagina)">@pagina</a>
+                        }
+                    }
+                    else
+                    {
+                        var paginaInicio = Math.Max(2, Model.PaginaActual - 2);
+                        var paginaFin = Math.Min(Model.TotalPaginas - 1, Model.PaginaActual + 2);
+                        var clasePrimera = Model.PaginaActual == 1 ? "bemo-button bemo-button-primary" : "bemo-button bemo-button-secondary";
+                        var claseUltima = Model.PaginaActual == Model.TotalPaginas ? "bemo-button bemo-button-primary" : "bemo-button bemo-button-secondary";
+
+                        <a class="@clasePrimera" href="@UrlPagina(1)">1</a>
+                        @if (paginaInicio > 2)
+                        {
+                            <span class="flex items-center px-1 text-[#684026]">...</span>
+                        }
+                        @for (var pagina = paginaInicio; pagina <= paginaFin; pagina++)
+                        {
+                            var clasePagina = pagina == Model.PaginaActual ? "bemo-button bemo-button-primary" : "bemo-button bemo-button-secondary";
+                            <a class="@clasePagina" href="@UrlPagina(pagina)">@pagina</a>
+                        }
+                        @if (paginaFin < Model.TotalPaginas - 1)
+                        {
+                            <span class="flex items-center px-1 text-[#684026]">...</span>
+                        }
+                        <a class="@claseUltima" href="@UrlPagina(Model.TotalPaginas)">@Model.TotalPaginas</a>
+                    }
+                    @if (Model.PaginaActual < Model.TotalPaginas)
+                    {
+                        <a class="bemo-button bemo-button-secondary" href="@UrlPagina(Model.PaginaActual + 1)">Siguiente</a>
+                    }
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <input type="hidden" name="Pagina" value="@Model.PaginaActual" />
+                <button type="submit" class="bemo-button bemo-button-secondary">Guardar asistencia</button>
+            </div>
+            </form>
+        </section>
+
+        <form asp-action="Calcular" method="post" class="bemo-card space-y-5 p-5 md:p-8" data-clear-planilla-filters>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="IdPlanilla" value="@Model.Planilla.IdPlanilla" />
+            <h2 class="text-xl font-extrabold">Calculo de planilla</h2>
+            @if (esUltimaPlanillaDiciembre)
+            {
+                <label class="flex items-start gap-3 text-[#381F12]">
+                    <input class="bemo-check mt-1" type="checkbox" name="IncluirAguinaldo" value="true" />
+                    <span><strong>Incluir aguinaldo</strong><br /><small>Solo se aplicará a empleados con contrato PERMANENTE.</small></span>
+                </label>
+            }
+            else
+            {
+                <div class="bemo-info">
+                    <svg class="bemo-icon shrink-0" viewBox="0 0 24 24"><use href="#icon-info"></use></svg>
+                    El aguinaldo solo puede aplicarse a la última planilla de diciembre, del 16 al último día del mes.
+                </div>
+            }
+            <div class="bemo-info"><svg class="bemo-icon shrink-0" viewBox="0 0 24 24"><use href="#icon-info"></use></svg>Al calcular se aplicaran ISSS, AFP, renta, prestamos y anticipos vigentes.</div>
+            <div class="flex flex-wrap gap-3">
+                <button type="submit" class="bemo-button bemo-button-primary"><svg class="bemo-icon" viewBox="0 0 24 24"><use href="#icon-calculator"></use></svg>Calcular planilla</button>
+                <a asp-action="Index" class="bemo-button bemo-button-secondary">Volver</a>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll("[data-attendance-row]").forEach((row) => {
+            const diasTrabajados = row.querySelector("[data-attendance-days='worked']");
+            const diasNoTrabajados = row.querySelector("[data-attendance-days='not-worked']");
+            if (!diasTrabajados || !diasNoTrabajados) return;
+
+            const completarDias = (campoOrigen, campoComplementario) => {
+                if (campoOrigen.value === "") {
+                    campoComplementario.value = "";
+                    return;
+                }
+
+                const valor = Number(campoOrigen.value);
+                if (!Number.isFinite(valor)) return;
+
+                const diasIngresados = Math.min(15, Math.max(0, Math.trunc(valor)));
+                campoOrigen.value = diasIngresados;
+                campoComplementario.value = 15 - diasIngresados;
+            };
+
+            diasTrabajados.addEventListener("input", () => completarDias(diasTrabajados, diasNoTrabajados));
+            diasNoTrabajados.addEventListener("input", () => completarDias(diasNoTrabajados, diasTrabajados));
+        });
+    </script>
+}

@@ -1,0 +1,28 @@
+{
+  "name": "sistema_planilla",
+  "version": "1.0.0",
+  "description": "---",
+  "main": "index.js",
+  "scripts": {
+    "build:web": "node ./scripts/copy-inter-font.mjs && tailwindcss -i ./input.css -o ./BEMO-SistemaPlanilla/BEMOWeb/wwwroot/css/site.css"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cDavidV10/ProyectoBAD215-UES-2026.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/cDavidV10/ProyectoBAD215-UES-2026/issues"
+  },
+  "homepage": "https://github.com/cDavidV10/ProyectoBAD215-UES-2026#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "tailwindcss": "^4.3.3"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0"
+  }
+}
